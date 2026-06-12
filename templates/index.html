@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ app_name }}</title>
+  <style>
+    :root { color-scheme: dark; --bg:#070a0f; --panel:#111827; --panel2:#0b1220; --text:#e5e7eb; --muted:#94a3b8; --accent:#22c55e; --danger:#ef4444; --line:#263244; --blue:#38bdf8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; background: radial-gradient(circle at top left, #10231a, var(--bg) 34rem); color: var(--text); }
+    header { padding: 28px 20px 10px; text-align: center; }
+    h1 { margin: 0; letter-spacing: .04em; font-size: clamp(28px, 5vw, 46px); }
+    .sub { color: var(--muted); margin-top: 8px; }
+    main { width: min(1040px, calc(100% - 28px)); margin: 18px auto 48px; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    @media (min-width: 820px) { .grid.two { grid-template-columns: 360px 1fr; } }
+    .card { background: linear-gradient(180deg, rgba(17,24,39,.96), rgba(11,18,32,.96)); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+    label { display: block; color: var(--muted); font-size: 13px; margin: 12px 0 6px; }
+    input, textarea, button { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 12px 13px; background: #070b12; color: var(--text); font: inherit; }
+    textarea { min-height: 72px; resize: vertical; }
+    button { cursor: pointer; background: linear-gradient(180deg, #16a34a, #15803d); border: 0; font-weight: 700; margin-top: 12px; }
+    button.secondary { background: #1f2937; border: 1px solid var(--line); }
+    button.danger { background: linear-gradient(180deg, #dc2626, #991b1b); }
+    button.small { width: auto; padding: 8px 10px; margin: 0 4px; font-size: 13px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .row > input { flex: 1; min-width: 180px; }
+    .status { color: var(--muted); font-size: 13px; margin-top: 10px; min-height: 18px; }
+    .ok { color: var(--accent); } .err { color: var(--danger); }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    td.name { max-width: 360px; overflow-wrap: anywhere; }
+    td.meta { color: var(--muted); font-size: 13px; max-width: 300px; overflow-wrap: anywhere; }
+    a { color: var(--blue); }
+    .pill { display:inline-block; border:1px solid #244131; color:#bbf7d0; background:#052e16; border-radius:999px; padding:2px 8px; font-size:12px; margin-right:6px; }
+    .hidden { display: none !important; }
+    .notice { border: 1px solid #334155; background: rgba(15,23,42,.8); border-radius: 12px; padding: 12px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{ app_name }}</h1>
+    <div class="sub">Private encrypted self-hosted cloud vault. Files are encrypted before storage.</div>
+  </header>
+
+  <main>
+    <div id="msg" class="status"></div>
+
+    <section id="setupPanel" class="grid two hidden">
+      <div class="card">
+        <h2>Initialize vault</h2>
+        <div class="notice">Create a master password. It is never stored, but if you lose it, your encrypted files cannot be recovered.</div>
+        <form id="setupForm">
+          <label>Master password</label>
+          <input id="setupPassword" type="password" autocomplete="new-password" required minlength="12">
+          <label>Confirm password</label>
+          <input id="setupPassword2" type="password" autocomplete="new-password" required minlength="12">
+          <button type="submit">Create encrypted vault</button>
+        </form>
+      </div>
+      <div class="card">
+        <h2>Design</h2>
+        <ul>
+          <li>AES-256-GCM encryption at rest</li>
+          <li>Per-file encryption keys</li>
+          <li>Encrypted filenames, tags, and notes</li>
+          <li>SHA-256 integrity hashes</li>
+          <li>Local-only by default</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="loginPanel" class="card hidden" style="max-width:520px;margin:auto;">
+      <h2>Login</h2>
+      <form id="loginForm">
+        <label>Master password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required>
+        <button type="submit">Unlock vault</button>
+      </form>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="grid two">
+        <div class="card">
+          <h2>Upload encrypted file</h2>
+          <form id="uploadForm" enctype="multipart/form-data">
+            <label>File</label>
+            <input id="fileInput" type="file" required>
+            <label>Tags</label>
+            <input id="tagsInput" type="text" placeholder="osint, evidence, archive">
+            <label>Private note</label>
+            <textarea id="noteInput" placeholder="Optional encrypted note"></textarea>
+            <button type="submit">Upload encrypted</button>
+          </form>
+          <div class="row">
+            <button id="exportBtn" class="secondary">Export manifest</button>
+            <button id="logoutBtn" class="danger">Logout</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Vault files</h2>
+          <div class="row">
+            <input id="searchInput" type="search" placeholder="Search encrypted metadata after unlock">
+            <button id="refreshBtn" class="secondary">Refresh</button>
+          </div>
+          <div id="tableWrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const msg = $('msg');
+
+    function esc(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function bytes(n) {
+      if (!n) return '0 B';
+      const u = ['B','KB','MB','GB','TB'];
+      let i = 0, v = n;
+      while (v >= 1024 && i < u.length - 1) { v /= 1024; i++; }
+      return `${v.toFixed(i ? 1 : 0)} ${u[i]}`;
+    }
+    function show(kind, text) {
+      msg.className = `status ${kind || ''}`;
+      msg.textContent = text || '';
+    }
+    async function api(path, opts = {}) {
+      const res = await fetch(path, opts);
+      let data = {};
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok) throw new Error(data.error || res.statusText);
+      return data;
+    }
+    async function status() {
+      const s = await api('/api/status');
+      $('setupPanel').classList.toggle('hidden', !(s.initialized === false));
+      $('loginPanel').classList.toggle('hidden', !(s.initialized === true && s.authenticated === false));
+      $('dashboard').classList.toggle('hidden', !(s.authenticated === true));
+      if (s.authenticated) await loadFiles();
+      return s;
+    }
+    async function loadFiles() {
+      const q = encodeURIComponent($('searchInput').value || '');
+      const data = await api(`/api/files?q=${q}`);
+      const files = data.files || [];
+      $('tableWrap').innerHTML = files.length ? `<table>
+        <thead><tr><th>Name</th><th>Size</th><th>Hash</th><th>Actions</th></tr></thead>
+        <tbody>${files.map(f => `
+          <tr>
+            <td class="name">
+              <strong>${esc(f.name)}</strong><br>
+              <span class="pill">${esc(f.mime || 'file')}</span>
+              <span class="pill">${esc(f.tags || 'untagged')}</span>
+              <div class="meta">${esc(f.note || '')}</div>
+            </td>
+            <td class="meta">${bytes(f.size)}</td>
+            <td class="meta"><code>${esc(f.sha256.slice(0, 16))}…</code></td>
+            <td>
+              <a class="small" href="/api/files/${f.id}/download">Download</a>
+              <button class="danger small" onclick="del('${f.id}')">Delete</button>
+            </td>
+          </tr>`).join('')}</tbody></table>` : `<p class="notice">No files found.</p>`;
+    }
+    async function refreshAll() {
+      try { await status(); } catch (e) { show('err', e.message); }
+    }
+    $('setupForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const p1 = $('setupPassword').value;
+      const p2 = $('setupPassword2').value;
+      if (p1 !== p2) return show('err', 'Passwords do not match.');
+      const fd = new FormData(); fd.append('password', p1);
+      try { await api('/api/setup', { method: 'POST', body: fd }); show('ok', 'Vault created. You are ready to login.'); await refreshAll(); }
+      catch (e) { show('err', e.message); }
+    });
+    $('loginForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData(); fd.append('password', $('loginPassword').value);
+      try { await api('/api/login', { method: 'POST', body: fd }); show('ok', 'Vault unlocked.'); await refreshAll(); }
+      catch (e) { show('err', e.message); }
+    });
+    $('uploadForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData();
+      fd.append('file', $('fileInput').files[0]);
+      fd.append('tags', $('tagsInput').value);
+      fd.append('note', $('noteInput').value);
+      try { show('', 'Encrypting and uploading...'); const data = await api('/api/files', { method: 'POST', body: fd }); show('ok', `Uploaded ${data.id} (${bytes(data.size)}).`); $('uploadForm').reset(); await loadFiles(); }
+      catch (e) { show('err', e.message); }
+    });
+    $('searchInput').addEventListener('input', loadFiles);
+    $('refreshBtn').addEventListener('click', loadFiles);
+    $('exportBtn').addEventListener('click', async () => {
+      try { const data = await api('/api/manifest'); const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'blackbox-manifest.json'; a.click(); URL.revokeObjectURL(a.href); }
+      catch (e) { show('err', e.message); }
+    });
+    $('logoutBtn').addEventListener('click', async () => {
+      try { await api('/api/logout', { method: 'POST' }); show('ok', 'Logged out.'); await refreshAll(); }
+      catch (e) { show('err', e.message); }
+    });
+    window.del = async id => {
+      if (!confirm('Delete this file from the encrypted vault?')) return;
+      try { await api(`/api/files/${id}`, { method: 'DELETE' }); show('ok', 'Deleted.'); await loadFiles(); }
+      catch (e) { show('err', e.message); }
+    };
+    refreshAll();
+  </script>
+</body>
+</html>

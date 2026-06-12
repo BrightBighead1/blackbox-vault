@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blackbox Vault — Private Encrypted Cloud</title>
+  <meta name="description" content="A private encrypted browser vault with 3D animation and GitHub Pages hosting." />
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <canvas id="space"></canvas>
+
+  <div class="aurora"></div>
+
+  <main class="shell">
+    <section class="hero-card">
+      <div class="eyebrow"><span class="pulse"></span> Client-side encrypted vault</div>
+      <h1>Blackbox Vault</h1>
+      <p class="lead">A private cloud-style vault that encrypts files in your browser before storing them. No VPS. No server. No plaintext files.</p>
+
+      <div class="hero-actions">
+        <a class="ghost-link" href="https://pages.github.com/" target="_blank" rel="noreferrer">GitHub Pages ready</a>
+        <span class="status-pill">AES-GCM + WebCrypto</span>
+      </div>
+    </section>
+
+    <section id="setupScreen" class="panel glass hidden">
+      <div class="panel-icon">🔐</div>
+      <h2>Create your vault</h2>
+      <p>Choose a strong master password. It is never stored. If you lose it, encrypted files cannot be recovered.</p>
+      <form id="setupForm">
+        <label>Master password</label>
+        <input id="setupPassword" type="password" autocomplete="new-password" minlength="12" required />
+        <label>Confirm password</label>
+        <input id="setupPassword2" type="password" autocomplete="new-password" minlength="12" required />
+        <button type="submit" class="primary">Create vault</button>
+      </form>
+    </section>
+
+    <section id="loginScreen" class="panel glass hidden">
+      <div class="panel-icon">✨</div>
+      <h2>Unlock vault</h2>
+      <p>Enter your master password to decrypt filenames, tags, notes, and files.</p>
+      <form id="loginForm">
+        <label>Master password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required />
+        <button type="submit" class="primary">Unlock</button>
+      </form>
+    </section>
+
+    <section id="dashboard" class="dashboard hidden">
+      <div class="topbar glass">
+        <div>
+          <strong>Blackbox Vault</strong>
+          <span>Encrypted local web vault</span>
+        </div>
+        <div class="top-actions">
+          <button id="exportManifestBtn" class="secondary">Manifest</button>
+          <button id="exportBackupBtn" class="secondary">Backup</button>
+          <button id="importBackupBtn" class="secondary">Import</button>
+          <button id="logoutBtn" class="danger">Logout</button>
+        </div>
+      </div>
+
+      <input id="backupInput" class="hidden" type="file" accept="application/json,.json" />
+
+      <div class="grid">
+        <section class="panel glass upload-panel">
+          <div class="dropzone" id="dropzone">
+            <div class="orb">⬆</div>
+            <h2>Upload encrypted file</h2>
+            <p>Drag a file here or choose one from your device.</p>
+            <input id="fileInput" type="file" />
+          </div>
+          <form id="uploadForm">
+            <label>Tags</label>
+            <input id="tagsInput" type="text" placeholder="osint, evidence, archive" />
+            <label>Private note</label>
+            <textarea id="noteInput" placeholder="Optional encrypted note"></textarea>
+            <button type="submit" class="primary">Encrypt & save</button>
+          </form>
+        </section>
+
+        <section class="panel glass files-panel">
+          <div class="files-head">
+            <div>
+              <h2>Vault files</h2>
+              <p>Metadata is encrypted until you unlock the vault.</p>
+            </div>
+            <button id="refreshBtn" class="secondary small">Refresh</button>
+          </div>
+          <input id="searchInput" class="search" type="search" placeholder="Search unlocked metadata" />
+          <div id="emptyState" class="empty hidden">
+            <div class="empty-icon">🗂️</div>
+            <strong>No files yet</strong>
+            <span>Upload a file to create your first encrypted vault item.</span>
+          </div>
+          <div id="fileList" class="file-list"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <noscript>
+    <div class="noscript">This app requires JavaScript and WebCrypto to encrypt files in your browser.</div>
+  </noscript>
+</body>
+</html>

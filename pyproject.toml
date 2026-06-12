@@ -1,0 +1,14 @@
+[project]
+name = "blackbox-vault"
+version = "0.1.0"
+description = "Private encrypted self-hosted cloud vault"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "Blackbox Vault Contributors" }
+]
+dependencies = [
+  "Flask>=3.0",
+  "cryptography>=42.0",
+]
